@@ -1,0 +1,27 @@
+{
+  "name": "SavorDeck — Recipe Books From Anywhere",
+  "short_name": "SavorDeck",
+  "description": "Share recipes from Instagram, TikTok, Facebook, YouTube, or any website into auto-organized cookbooks with links back.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0F172A",
+  "theme_color": "#0284C7",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  }
+}

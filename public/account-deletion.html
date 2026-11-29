@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Savordeck - Account & Data Deletion</title>
+</head>
+<body style="background:#08090c;color:#f3f4f6;font-family:system-ui,sans-serif;padding:40px;max-width:640px;margin:0 auto;">
+  <h1>Permanent Account & Personal Data Deletion</h1>
+  <p>Application: <strong>Savordeck</strong> (<code>com.local.savordeck</code>)</p>
+  <p>In compliance with Apple App Store Guideline 5.1.1(v) and Google Play User Data Policy, you may permanently delete your account and all associated records at any time.</p>
+  <form id="delete-account-form" action="/api/account/delete" method="POST">
+    <button type="submit" id="deleteAccountBtn" style="background:#ef4444;color:#fff;border:none;padding:12px 20px;border-radius:8px;font-weight:700;cursor:pointer;">
+      Confirm Permanent Account Deletion (deleteAccount)
+    </button>
+  </form>
+</body>
+</html>
