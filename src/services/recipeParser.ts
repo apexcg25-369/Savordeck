@@ -59,6 +59,7 @@ export async function fetchExtractedRecipe(rawUrl: string): Promise<ExtractedRec
 
 export interface ParsedCaptionResult {
   title?: string;
+  summary?: string;
   ingredients: string[];
   steps: string[];
   prepTime?: string;

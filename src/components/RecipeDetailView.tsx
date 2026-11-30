@@ -7,13 +7,15 @@ import {
   Clock,
   ExternalLink,
   Heart,
+  Loader2,
   ShoppingCart,
+  Sparkles,
   Trash2,
   Users,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { PLATFORM_LABELS, scaleIngredientLine } from '../services/recipeParser';
-import { getCategoryMeta } from '../services/autoCategorizer';
+import { PLATFORM_LABELS, parseCaptionWithServerAi, scaleIngredientLine } from '../services/recipeParser';
+import { autoDetectCategory, getCategoryMeta } from '../services/autoCategorizer';
 import { useRecipeStore } from '../store/useRecipeStore';
 
 interface RecipeDetailViewProps {
@@ -39,6 +41,44 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({});
   const [addedToCart, setAddedToCart] = useState(false);
   const [notes, setNotes] = useState(recipe.notes || '');
+  const [polishing, setPolishing] = useState(false);
+  const [polishMsg, setPolishMsg] = useState('');
+
+  const handlePolishWithAi = async () => {
+    const sourceText = [recipe.title, recipe.description].filter(Boolean).join('\n\n');
+    if (!sourceText.trim()) return;
+    setPolishing(true);
+    setPolishMsg('');
+    try {
+      const result = await parseCaptionWithServerAi(sourceText);
+      if (result.usedAi) {
+        const nextTitle = result.title || recipe.title;
+        const nextDesc = result.summary || recipe.description;
+        const nextIngs = result.ingredients.length ? result.ingredients : recipe.ingredients;
+        const nextSteps = result.steps.length ? result.steps : recipe.steps;
+        updateRecipe(recipe.id, {
+          title: nextTitle,
+          description: nextDesc,
+          prepTime: result.prepTime || recipe.prepTime,
+          cookTime: result.cookTime || recipe.cookTime,
+          servings: result.servings || recipe.servings,
+          ingredients: nextIngs,
+          steps: nextSteps,
+          category: autoDetectCategory({
+            title: nextTitle,
+            description: nextDesc,
+            ingredients: nextIngs,
+          }),
+        });
+        setPolishMsg('Polished!');
+      } else {
+        setPolishMsg('AI unavailable');
+      }
+    } finally {
+      setPolishing(false);
+      setTimeout(() => setPolishMsg(''), 2500);
+    }
+  };
 
   const plat = PLATFORM_LABELS[recipe.platform];
   const catMeta = getCategoryMeta(recipe.category);
@@ -69,6 +109,16 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
         </button>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handlePolishWithAi}
+            disabled={polishing}
+            className="btn-steel-shimmer px-4 py-2.5 rounded-2xl font-bold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+          >
+            {polishing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+            {polishing ? 'Polishing...' : polishMsg || 'Polish With AI'}
+          </button>
+
           <button
             type="button"
             onClick={() => setCookMode((v) => !v)}

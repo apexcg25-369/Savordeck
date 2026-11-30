@@ -1,9 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-/**
- * Loads local .env.local into process.env (server-side ONLY — never exposed to browser).
- */
 export function loadLocalEnv(baseDir) {
   for (const fname of ['.env.local', '.env']) {
     const full = path.join(baseDir, fname);
@@ -29,37 +26,52 @@ export async function parseRecipeCaptionWithGemini(rawText) {
     return { usedAi: false, reason: 'no-server-key' };
   }
 
-  const prompt = `Extract a clean structured recipe from this social media caption. Return ONLY valid JSON with keys: title (string), prepTime (string), cookTime (string), servings (string), ingredients (string[]), steps (string[]). No markdown code fences.\n\nCAPTION:\n${String(rawText).slice(0, 8000)}`;
+  const prompt = `You are a recipe formatter. Given a social media recipe caption, extract and clean every field from top to bottom.
+Return ONLY valid JSON with keys:
+- "title": clean dish name (3-8 words, NO clickbait hooks like "WAIT UNTIL YOU TRY THIS" or hashtags)
+- "summary": clean 1-2 sentence description (no hashtags)
+- "prepTime": string (e.g. "10 min" or "")
+- "cookTime": string (e.g. "20 min" or "")
+- "servings": string (e.g. "4" or "")
+- "ingredients": string[]
+- "steps": string[]
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
-    apiKey
-  )}`;
+CAPTION:
+${String(rawText).slice(0, 8000)}`;
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { responseMimeType: 'application/json' },
-    }),
-  });
+  for (const model of ['gemini-3.8-flash', 'gemini-2.5-flash']) {
+    try {
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      });
+      if (!res.ok) continue;
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API ${res.status}: ${errText.slice(0, 140)}`);
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+      const parsed = JSON.parse(text);
+
+      return {
+        usedAi: true,
+        title: typeof parsed.title === 'string' ? parsed.title.trim() : undefined,
+        summary: typeof parsed.summary === 'string' ? parsed.summary.trim() : undefined,
+        prepTime: typeof parsed.prepTime === 'string' ? parsed.prepTime.trim() : undefined,
+        cookTime: typeof parsed.cookTime === 'string' ? parsed.cookTime.trim() : undefined,
+        servings: typeof parsed.servings === 'string' ? parsed.servings.trim() : undefined,
+        ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients.map(String).filter(Boolean) : [],
+        steps: Array.isArray(parsed.steps) ? parsed.steps.map(String).filter(Boolean) : [],
+      };
+    } catch {
+      // try fallback model
+    }
   }
 
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-  const parsed = JSON.parse(text);
-
-  return {
-    usedAi: true,
-    title: typeof parsed.title === 'string' ? parsed.title.trim() : undefined,
-    prepTime: typeof parsed.prepTime === 'string' ? parsed.prepTime.trim() : undefined,
-    cookTime: typeof parsed.cookTime === 'string' ? parsed.cookTime.trim() : undefined,
-    servings: typeof parsed.servings === 'string' ? parsed.servings.trim() : undefined,
-    ingredients: Array.isArray(parsed.ingredients) ? parsed.ingredients.map(String).filter(Boolean) : [],
-    steps: Array.isArray(parsed.steps) ? parsed.steps.map(String).filter(Boolean) : [],
-  };
+  return { usedAi: false, ingredients: [], steps: [] };
 }

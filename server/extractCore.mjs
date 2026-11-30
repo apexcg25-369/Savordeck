@@ -364,6 +364,7 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
         const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
         if (aiParsed.usedAi) {
           if (aiParsed.title) result.title = aiParsed.title;
+          if (aiParsed.summary) result.description = aiParsed.summary;
           if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
           if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
           if (aiParsed.servings) result.servings = aiParsed.servings;
