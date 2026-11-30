@@ -31,7 +31,7 @@ export async function parseRecipeCaptionWithGemini(rawText) {
 
   const prompt = `Extract a clean structured recipe from this social media caption. Return ONLY valid JSON with keys: title (string), prepTime (string), cookTime (string), servings (string), ingredients (string[]), steps (string[]). No markdown code fences.\n\nCAPTION:\n${String(rawText).slice(0, 8000)}`;
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(
     apiKey
   )}`;
 
