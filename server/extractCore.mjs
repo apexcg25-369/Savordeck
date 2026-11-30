@@ -2,6 +2,8 @@
  * SavorDeck Live Recipe & Social Link Extractor
  * Zero external npm dependencies — runs on Node 20+ (local server & Netlify Functions).
  */
+import { fetchSocialViaApify } from './apifySocial.mjs';
+import { parseRecipeCaptionWithGemini } from './geminiCaption.mjs';
 
 const FETCH_TIMEOUT_MS = 9000;
 
@@ -319,6 +321,33 @@ export async function extractRecipeFromUrl(rawInput) {
     result.title = result.creator && result.creator !== urlHost
       ? `Recipe from ${result.creator} (${label})`
       : `Saved Recipe from ${label}`;
+  }
+
+  if (result.ingredients.length === 0 && result.steps.length === 0) {
+    // Tier 2: Apify Residential Proxy + Social Actors (Instagram, TikTok, Facebook, YouTube)
+    const apifyData = await fetchSocialViaApify(platform, sourceUrl);
+    if (apifyData) {
+      result.creator = apifyData.creator || result.creator;
+      result.imageUrl = apifyData.imageUrl || result.imageUrl;
+      if (apifyData.title) result.title = apifyData.title;
+      if (apifyData.caption) {
+        result.description = apifyData.caption.slice(0, 600);
+        result.extractionMethod = 'apify-social';
+        try {
+          const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
+          if (aiParsed.usedAi) {
+            if (aiParsed.title) result.title = aiParsed.title;
+            if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
+            if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
+            if (aiParsed.servings) result.servings = aiParsed.servings;
+            result.ingredients = aiParsed.ingredients;
+            result.steps = aiParsed.steps;
+          }
+        } catch {
+          // Caption still preserved in result.description
+        }
+      }
+    }
   }
 
   if (result.ingredients.length === 0 && result.steps.length === 0) {

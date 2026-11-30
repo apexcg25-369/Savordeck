@@ -68,7 +68,7 @@ export interface ExtractedRecipePayload {
   ingredients: string[];
   steps: string[];
   tags: string[];
-  extractionMethod: 'oembed' | 'schema-recipe' | 'opengraph' | 'fallback';
+  extractionMethod: 'oembed' | 'schema-recipe' | 'opengraph' | 'apify-social' | 'fallback';
   needsCaptionPaste: boolean;
 }
 
