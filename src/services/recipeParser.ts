@@ -85,7 +85,10 @@ const MEASUREMENT_RE =
  * Deterministic zero-API caption parser — works offline for Instagram/TikTok/Facebook captions.
  */
 export function parseCaptionOffline(rawText: string): ParsedCaptionResult {
-  const lines = rawText
+  const normalized = rawText
+    .replace(/\s+(Ingredients?|Directions?|Instructions?|Steps?|Method)\s*:/gi, '\n$1:\n')
+    .replace(/\s+[*•▪︎▫︎▪️]\s+/g, '\n* ');
+  const lines = normalized
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter((l) => l.length > 0 && !l.startsWith('#'));

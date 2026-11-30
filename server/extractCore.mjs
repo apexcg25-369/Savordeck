@@ -348,6 +348,32 @@ export async function extractRecipeFromUrl(rawInput) {
   return result;
 }
 
+function fallbackParseRecipeCaption(caption = '') {
+  const normalized = String(caption)
+    .replace(/\s+(Ingredients?|Directions?|Instructions?|Steps?|Method|Glaze|Marinade|Sauce)\s*:/gi, '\n$1:\n')
+    .replace(/\s+[*•▪︎▫︎▪️]\s+/g, '\n* ');
+  const lines = normalized.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const ingredients = [];
+  const steps = [];
+  let mode = 'auto';
+  for (const raw of lines) {
+    const clean = raw.replace(/^[*•\-▪︎▫︎▪️]+\s*/, '').trim();
+    if (!clean) continue;
+    if (/^(ingredients?|what you need|glaze|marinade|sauce)[:\s]*$/i.test(clean)) {
+      mode = 'ingredients';
+      continue;
+    }
+    if (/^(directions?|instructions?|steps?|method|how to make|preparation)[:\s]*$/i.test(clean)) {
+      mode = 'steps';
+      continue;
+    }
+    if (mode === 'ingredients') ingredients.push(clean);
+    else if (mode === 'steps') steps.push(clean.replace(/^\d+[.)]\s*/, ''));
+    else if (/^\d+[.)]\s+/.test(clean)) steps.push(clean.replace(/^\d+[.)]\s*/, ''));
+  }
+  return { ingredients, steps };
+}
+
 export async function finalizeRecipeApifyRun(runId, baseResult) {
   const status = await checkApifySocialRun(runId);
   if (!status.done) return { done: false };
@@ -358,7 +384,7 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
     result.imageUrl = apifyData.imageUrl || result.imageUrl;
     if (apifyData.title) result.title = apifyData.title;
     if (apifyData.caption) {
-      result.description = apifyData.caption.slice(0, 600);
+      result.description = apifyData.caption.slice(0, 4000);
       result.extractionMethod = 'apify-social';
       try {
         const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
@@ -373,6 +399,11 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
         }
       } catch {
         // Caption preserved in description
+      }
+      if (result.ingredients.length === 0 && result.steps.length === 0) {
+        const fb = fallbackParseRecipeCaption(apifyData.caption);
+        if (fb.ingredients.length) result.ingredients = fb.ingredients;
+        if (fb.steps.length) result.steps = fb.steps;
       }
     }
   }
