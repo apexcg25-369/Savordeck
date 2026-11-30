@@ -5,7 +5,7 @@
 import { fetchSocialViaApify } from './apifySocial.mjs';
 import { parseRecipeCaptionWithGemini } from './geminiCaption.mjs';
 
-const FETCH_TIMEOUT_MS = 9000;
+const FETCH_TIMEOUT_MS = 4500;
 
 export function extractUrlFromInput(rawInput = '') {
   const trimmed = String(rawInput).trim();
@@ -256,6 +256,41 @@ export async function extractRecipeFromUrl(rawInput) {
       result.sourceSite = oembed.sourceSite || result.sourceSite;
       result.extractionMethod = 'oembed';
       result.needsCaptionPaste = true;
+      return result;
+    }
+  }
+
+  // 1b. Go straight to Apify for Instagram/Facebook/TikTok when token is present (avoids wasting Netlify's 10s budget on login walls)
+  const isSocialWall = platform === 'instagram' || platform === 'facebook' || platform === 'tiktok';
+  if (isSocialWall && process.env.APIFY_API_TOKEN) {
+    const apifyData = await fetchSocialViaApify(platform, sourceUrl);
+    if (apifyData) {
+      result.creator = apifyData.creator || result.creator;
+      result.imageUrl = apifyData.imageUrl || result.imageUrl;
+      if (apifyData.title) result.title = apifyData.title;
+      if (apifyData.caption) {
+        result.description = apifyData.caption.slice(0, 600);
+        result.extractionMethod = 'apify-social';
+        try {
+          const aiParsed = await Promise.race([
+            parseRecipeCaptionWithGemini(apifyData.caption),
+            new Promise((resolve) => setTimeout(() => resolve({ usedAi: false }), 2800)),
+          ]);
+          if (aiParsed.usedAi) {
+            if (aiParsed.title) result.title = aiParsed.title;
+            if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
+            if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
+            if (aiParsed.servings) result.servings = aiParsed.servings;
+            result.ingredients = aiParsed.ingredients;
+            result.steps = aiParsed.steps;
+          }
+        } catch {
+          // Caption still preserved in result.description
+        }
+      }
+      if (result.ingredients.length === 0 && result.steps.length === 0) {
+        result.needsCaptionPaste = true;
+      }
       return result;
     }
   }
