@@ -39,7 +39,7 @@ Return ONLY valid JSON with keys:
 CAPTION:
 ${String(rawText).slice(0, 8000)}`;
 
-  for (const model of ['gemini-3.8-flash', 'gemini-2.5-flash']) {
+  for (const model of ['gemini-2.5-flash', 'gemini-3.8-flash']) {
     try {
       const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(
         apiKey
@@ -47,6 +47,7 @@ ${String(rawText).slice(0, 8000)}`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(4500),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { responseMimeType: 'application/json' },
