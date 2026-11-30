@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import { Clock, ExternalLink, Heart, Users } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { PLATFORM_LABELS } from '../services/recipeParser';
+import { PLATFORM_LABELS, resolveDisplayImageUrl } from '../services/recipeParser';
 import { getCategoryMeta } from '../services/autoCategorizer';
 
 interface RecipeCardProps {
@@ -12,6 +13,8 @@ interface RecipeCardProps {
 export function RecipeCard({ recipe, onOpen, onToggleFavorite }: RecipeCardProps) {
   const plat = PLATFORM_LABELS[recipe.platform];
   const catMeta = getCategoryMeta(recipe.category);
+  const [imgFailed, setImgFailed] = useState(false);
+  const displayImg = !imgFailed ? resolveDisplayImageUrl(recipe.imageUrl) : undefined;
 
   return (
     <article
@@ -19,10 +22,11 @@ export function RecipeCard({ recipe, onOpen, onToggleFavorite }: RecipeCardProps
       className="sculpted-card rounded-3xl overflow-hidden cursor-pointer flex flex-col group"
     >
       <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-slate-800/30">
-        {recipe.imageUrl ? (
+        {displayImg ? (
           <img
-            src={recipe.imageUrl}
+            src={displayImg}
             alt={recipe.title}
+            onError={() => setImgFailed(true)}
             className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
             loading="lazy"
           />

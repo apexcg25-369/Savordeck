@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
-import { PLATFORM_LABELS, parseCaptionWithServerAi, scaleIngredientLine } from '../services/recipeParser';
+import { PLATFORM_LABELS, parseCaptionWithServerAi, resolveDisplayImageUrl, scaleIngredientLine } from '../services/recipeParser';
 import { autoDetectCategory, getCategoryMeta } from '../services/autoCategorizer';
 import { useRecipeStore } from '../store/useRecipeStore';
 
@@ -43,6 +43,8 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
   const [notes, setNotes] = useState(recipe.notes || '');
   const [polishing, setPolishing] = useState(false);
   const [polishMsg, setPolishMsg] = useState('');
+  const [imgFailed, setImgFailed] = useState(false);
+  const displayImg = !imgFailed ? resolveDisplayImageUrl(recipe.imageUrl) : undefined;
 
   const handlePolishWithAi = async () => {
     const sourceText = [recipe.title, recipe.description].filter(Boolean).join('\n\n');
@@ -154,8 +156,13 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
       <section className="sculpted-tray rounded-3xl overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-5">
           <div className="md:col-span-2 h-56 md:h-auto min-h-[220px] bg-slate-900 relative">
-            {recipe.imageUrl ? (
-              <img src={recipe.imageUrl} alt={recipe.title} className="w-full h-full object-cover" />
+            {displayImg ? (
+              <img
+                src={displayImg}
+                alt={recipe.title}
+                onError={() => setImgFailed(true)}
+                className="w-full h-full object-cover"
+              />
             ) : (
               <div className="w-full h-full flex flex-col items-center justify-center bg-gradient-to-br from-slate-800 via-sky-900 to-slate-950 text-white">
                 <span className="text-6xl mb-2">{catMeta.emoji}</span>
