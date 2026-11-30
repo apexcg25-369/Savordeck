@@ -11,13 +11,28 @@ export const PLATFORM_LABELS: Record<SocialPlatform, { label: string; badgeClass
   web: { label: 'Website', short: 'WEB', badgeClass: 'bg-emerald-500/15 text-emerald-500 border-emerald-500/30' },
 };
 
+const CLOUD_API_ORIGIN = import.meta.env.VITE_API_BASE_URL || 'https://savordeck-app.netlify.app';
+
+function apiUrl(path: string): string {
+  const host = window.location.hostname;
+  const isLocalDev = (host === 'localhost' || host === '127.0.0.1') && window.location.port !== '';
+  const isRemoteWeb = host !== 'localhost' && host !== '127.0.0.1' && window.location.protocol.startsWith('http');
+  return isLocalDev || isRemoteWeb ? path : `${CLOUD_API_ORIGIN}${path}`;
+}
+
 export async function fetchExtractedRecipe(rawUrl: string): Promise<ExtractedRecipePayload> {
-  const res = await fetch('/api/extract', {
+  const res = await fetch(apiUrl('/api/extract'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url: rawUrl }),
   });
-  const json = await res.json();
+  const text = await res.text();
+  let json: any;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error('Extractor server returned an unexpected response. Please try again in a moment.');
+  }
   if (!res.ok || !json.ok) {
     throw new Error(json.error || 'Could not read that link. Double-check the URL and try again.');
   }
@@ -91,7 +106,7 @@ export function parseCaptionOffline(rawText: string): ParsedCaptionResult {
  */
 export async function parseCaptionWithServerAi(rawText: string): Promise<ParsedCaptionResult> {
   try {
-    const res = await fetch('/api/parse-caption', {
+    const res = await fetch(apiUrl('/api/parse-caption'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: rawText }),

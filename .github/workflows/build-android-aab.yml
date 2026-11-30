@@ -12,11 +12,11 @@ on:
       version_code:
         description: 'Android Version Code (increment each Play Console upload: 1, 2, 3...)'
         required: false
-        default: '2'
+        default: '3'
       version_name:
         description: 'Version Name'
         required: false
-        default: '1.0.1'
+        default: '1.0.2'
 
 jobs:
   build-android-aab:
@@ -45,8 +45,8 @@ jobs:
       - name: Configure Capacitor Android project
         env:
           APP_ID: ${{ github.event.inputs.app_id || 'com.savordeck.app' }}
-          VERSION_CODE: ${{ github.event.inputs.version_code || '2' }}
-          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.1' }}
+          VERSION_CODE: ${{ github.event.inputs.version_code || '3' }}
+          VERSION_NAME: ${{ github.event.inputs.version_name || '1.0.2' }}
         run: |
           node -e "
             const fs = require('fs');
