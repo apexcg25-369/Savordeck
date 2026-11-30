@@ -36,7 +36,25 @@ export async function fetchExtractedRecipe(rawUrl: string): Promise<ExtractedRec
   if (!res.ok || !json.ok) {
     throw new Error(json.error || 'Could not read that link. Double-check the URL and try again.');
   }
-  return json.data as ExtractedRecipePayload;
+  const initial = json.data as ExtractedRecipePayload & { pendingRunId?: string };
+  if (!initial.pendingRunId) return initial;
+
+  const runId = initial.pendingRunId;
+  for (let i = 0; i < 16; i++) {
+    await new Promise((r) => setTimeout(r, 2000));
+    const pollRes = await fetch(apiUrl('/api/extract-status'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ runId, baseResult: initial }),
+    });
+    if (pollRes.ok) {
+      const pollJson = await pollRes.json();
+      if (pollJson.done && pollJson.data) {
+        return pollJson.data as ExtractedRecipePayload;
+      }
+    }
+  }
+  return initial;
 }
 
 export interface ParsedCaptionResult {

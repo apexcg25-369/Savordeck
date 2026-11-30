@@ -2,7 +2,7 @@
  * SavorDeck Live Recipe & Social Link Extractor
  * Zero external npm dependencies — runs on Node 20+ (local server & Netlify Functions).
  */
-import { fetchSocialViaApify } from './apifySocial.mjs';
+import { checkApifySocialRun, startApifySocialRun } from './apifySocial.mjs';
 import { parseRecipeCaptionWithGemini } from './geminiCaption.mjs';
 
 const FETCH_TIMEOUT_MS = 4500;
@@ -260,38 +260,21 @@ export async function extractRecipeFromUrl(rawInput) {
     }
   }
 
-  // 1b. Go straight to Apify for Instagram/Facebook/TikTok when token is present (avoids wasting Netlify's 10s budget on login walls)
+  // 1b. For Instagram/Facebook/TikTok, launch Apify async run (~300ms) so Netlify never times out
   const isSocialWall = platform === 'instagram' || platform === 'facebook' || platform === 'tiktok';
   if (isSocialWall && process.env.APIFY_API_TOKEN) {
-    const apifyData = await fetchSocialViaApify(platform, sourceUrl);
-    if (apifyData) {
-      result.creator = apifyData.creator || result.creator;
-      result.imageUrl = apifyData.imageUrl || result.imageUrl;
-      if (apifyData.title) result.title = apifyData.title;
-      if (apifyData.caption) {
-        result.description = apifyData.caption.slice(0, 600);
-        result.extractionMethod = 'apify-social';
-        try {
-          const aiParsed = await Promise.race([
-            parseRecipeCaptionWithGemini(apifyData.caption),
-            new Promise((resolve) => setTimeout(() => resolve({ usedAi: false }), 2800)),
-          ]);
-          if (aiParsed.usedAi) {
-            if (aiParsed.title) result.title = aiParsed.title;
-            if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
-            if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
-            if (aiParsed.servings) result.servings = aiParsed.servings;
-            result.ingredients = aiParsed.ingredients;
-            result.steps = aiParsed.steps;
-          }
-        } catch {
-          // Caption still preserved in result.description
-        }
+    try {
+      const runId = await startApifySocialRun(platform, sourceUrl);
+      if (runId) {
+        return {
+          ...result,
+          pendingRunId: runId,
+          extractionMethod: 'apify-social',
+          needsCaptionPaste: true,
+        };
       }
-      if (result.ingredients.length === 0 && result.steps.length === 0) {
-        result.needsCaptionPaste = true;
-      }
-      return result;
+    } catch {
+      // Fall through to standard metadata fetch
     }
   }
 
@@ -359,35 +342,40 @@ export async function extractRecipeFromUrl(rawInput) {
   }
 
   if (result.ingredients.length === 0 && result.steps.length === 0) {
-    // Tier 2: Apify Residential Proxy + Social Actors (Instagram, TikTok, Facebook, YouTube)
-    const apifyData = await fetchSocialViaApify(platform, sourceUrl);
-    if (apifyData) {
-      result.creator = apifyData.creator || result.creator;
-      result.imageUrl = apifyData.imageUrl || result.imageUrl;
-      if (apifyData.title) result.title = apifyData.title;
-      if (apifyData.caption) {
-        result.description = apifyData.caption.slice(0, 600);
-        result.extractionMethod = 'apify-social';
-        try {
-          const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
-          if (aiParsed.usedAi) {
-            if (aiParsed.title) result.title = aiParsed.title;
-            if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
-            if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
-            if (aiParsed.servings) result.servings = aiParsed.servings;
-            result.ingredients = aiParsed.ingredients;
-            result.steps = aiParsed.steps;
-          }
-        } catch {
-          // Caption still preserved in result.description
-        }
-      }
-    }
-  }
-
-  if (result.ingredients.length === 0 && result.steps.length === 0) {
     result.needsCaptionPaste = true;
   }
 
   return result;
+}
+
+export async function finalizeRecipeApifyRun(runId, baseResult) {
+  const status = await checkApifySocialRun(runId);
+  if (!status.done) return { done: false };
+  const apifyData = status.item;
+  const result = { ...baseResult };
+  if (apifyData) {
+    result.creator = apifyData.creator || result.creator;
+    result.imageUrl = apifyData.imageUrl || result.imageUrl;
+    if (apifyData.title) result.title = apifyData.title;
+    if (apifyData.caption) {
+      result.description = apifyData.caption.slice(0, 600);
+      result.extractionMethod = 'apify-social';
+      try {
+        const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
+        if (aiParsed.usedAi) {
+          if (aiParsed.title) result.title = aiParsed.title;
+          if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
+          if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
+          if (aiParsed.servings) result.servings = aiParsed.servings;
+          result.ingredients = aiParsed.ingredients;
+          result.steps = aiParsed.steps;
+        }
+      } catch {
+        // Caption preserved in description
+      }
+    }
+  }
+  result.needsCaptionPaste = result.ingredients.length === 0 && result.steps.length === 0;
+  delete result.pendingRunId;
+  return { done: true, data: result };
 }
