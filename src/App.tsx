@@ -11,8 +11,10 @@ import {
   ShoppingCart,
   Sparkles,
   Sun,
+  User as UserIcon,
 } from 'lucide-react';
 import { useRecipeStore } from './store/useRecipeStore';
+import { fetchServerEntitlement, getCurrentUser, getSupabaseClient } from './services/supabaseSync';
 import { MEAL_CATEGORIES } from './services/autoCategorizer';
 import { PLATFORM_LABELS } from './services/recipeParser';
 import type { ActiveTab, MealCategory, SocialPlatform } from './types/recipe';
@@ -54,6 +56,35 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<MealCategory | 'ALL' | 'FAVORITES'>('ALL');
   const [platformFilter, setPlatformFilter] = useState<SocialPlatform | 'ALL'>('ALL');
+  const [accountLabel, setAccountLabel] = useState<string>('Sign In');
+
+  useEffect(() => {
+    const syncAccount = async () => {
+      const user = await getCurrentUser();
+      if (!user) {
+        setAccountLabel('Sign In');
+        return;
+      }
+      const ent = await fetchServerEntitlement('/api/entitlement');
+      if (ent?.enforced) {
+        setProStatus(ent.isPro);
+        if (ent.accessTier === 'admin') setAccountLabel('Admin');
+        else if (ent.accessTier === 'vip') setAccountLabel('VIP');
+        else if (ent.isPro) setAccountLabel('Pro');
+        else setAccountLabel(user.email?.split('@')[0] || 'Account');
+      } else {
+        setAccountLabel(user.email?.split('@')[0] || 'Account');
+      }
+    };
+    void syncAccount();
+    const sb = getSupabaseClient();
+    const sub = sb?.auth.onAuthStateChange(() => {
+      void syncAccount();
+    });
+    return () => {
+      sub?.data.subscription.unsubscribe();
+    };
+  }, [setProStatus]);
 
   // Sync theme, palette & large text classes on <html>
   useEffect(() => {
@@ -170,6 +201,18 @@ export function App() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                selectRecipe(null);
+                setActiveTab('settings');
+              }}
+              className="btn-platinum px-3 py-2 rounded-2xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+              title="Sign in or manage your account"
+            >
+              <UserIcon className="w-3.5 h-3.5" />
+              <span>{accountLabel}</span>
+            </button>
             <button
               type="button"
               onClick={toggleTheme}
