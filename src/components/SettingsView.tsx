@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Check, Crown, Download, Eye, Lock, Moon, Palette, Smartphone, Sun, Upload } from 'lucide-react';
+import { Check, Crown, Download, Dumbbell, ExternalLink, Eye, Lock, Moon, Palette, Smartphone, Sparkles, Sun, Upload } from 'lucide-react';
 import type { ColorPalette } from '../types/recipe';
 import { PLAN_CONFIG } from '../config/plans';
 import { useRecipeStore } from '../store/useRecipeStore';
@@ -198,6 +198,56 @@ export function SettingsView() {
 
       {/* Cloud Sync, Privacy & Account Deletion */}
       <CloudAccountCard />
+
+      {/* Companion Suite Cross-Promotion */}
+      <section className="sculpted-tray rounded-3xl p-5 sm:p-6 space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="font-extrabold text-lg flex items-center gap-2">
+            <Sparkles className="w-5 h-5 text-sky-500" />
+            More From the Deck Suite
+          </div>
+          <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-500">
+            Companion Apps
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <a
+            href="https://formvault-app.netlify.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sculpted-card rounded-2xl p-4 flex items-start justify-between gap-3 hover:ring-2 hover:ring-sky-500/40 transition"
+          >
+            <div className="space-y-1">
+              <div className="font-extrabold text-sm flex items-center gap-1.5">
+                <Dumbbell className="w-4 h-4 text-emerald-500" />
+                FormVault (Workouts)
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Pair your recipes with 1-tap workout clipping, move photos &amp; weekly routines.
+              </p>
+            </div>
+            <ExternalLink className="w-4 h-4 shrink-0 opacity-60 mt-0.5" />
+          </a>
+
+          <a
+            href="https://sutraflow.us"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="sculpted-card rounded-2xl p-4 flex items-start justify-between gap-3 hover:ring-2 hover:ring-sky-500/40 transition"
+          >
+            <div className="space-y-1">
+              <div className="font-extrabold text-sm flex items-center gap-1.5">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                SutraFlow Smart Sync
+              </div>
+              <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                Connect SavorDeck + FormVault to smart rules, voice onboarding &amp; AI calendar sync.
+              </p>
+            </div>
+            <ExternalLink className="w-4 h-4 shrink-0 opacity-60 mt-0.5" />
+          </a>
+        </div>
+      </section>
 
       {/* Local Backup & Restore */}
       <section className="sculpted-tray rounded-3xl p-5 sm:p-6 space-y-3">
