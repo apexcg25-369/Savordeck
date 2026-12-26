@@ -2,9 +2,11 @@ import { useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  CalendarPlus,
   Check,
   ChefHat,
   Clock,
+  Download,
   ExternalLink,
   Heart,
   Loader2,
@@ -15,6 +17,7 @@ import {
 } from 'lucide-react';
 import type { Recipe } from '../types/recipe';
 import { PLATFORM_LABELS, parseCaptionWithServerAi, resolveDisplayImageUrl, scaleIngredientLine } from '../services/recipeParser';
+import { downloadRecipeIcs, openRecipeInGoogleCalendar } from '../services/calendarExport';
 import { autoDetectCategory, getCategoryMeta } from '../services/autoCategorizer';
 import { useRecipeStore } from '../store/useRecipeStore';
 
@@ -110,7 +113,25 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
           Back
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => openRecipeInGoogleCalendar(recipe)}
+            className="btn-platinum px-3.5 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            title="Schedule this meal in Google Calendar"
+          >
+            <CalendarPlus className="w-4 h-4 text-sky-500" />
+            Google Cal
+          </button>
+          <button
+            type="button"
+            onClick={() => downloadRecipeIcs(recipe)}
+            className="btn-platinum px-3.5 py-2.5 rounded-2xl font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer"
+            title="Download .ics for iPhone, Apple Calendar, or Outlook"
+          >
+            <Download className="w-4 h-4 text-emerald-500" />
+            iPhone / .ics
+          </button>
           <button
             type="button"
             onClick={handlePolishWithAi}

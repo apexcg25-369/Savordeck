@@ -234,6 +234,7 @@ export async function extractRecipeFromUrl(rawInput) {
     description: '',
     imageUrl: '',
     creator: fallbackCreator,
+    creatorAvatarUrl: '',
     sourceSite: urlHost,
     prepTime: '',
     cookTime: '',
@@ -384,13 +385,15 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
   const result = { ...baseResult };
   if (apifyData) {
     result.creator = apifyData.creator || result.creator;
+    result.creatorAvatarUrl = apifyData.creatorAvatarUrl || result.creatorAvatarUrl || '';
     result.imageUrl = apifyData.imageUrl || result.imageUrl;
     if (apifyData.title) result.title = apifyData.title;
-    if (apifyData.caption) {
-      result.description = apifyData.caption.slice(0, 4000);
+    if (apifyData.caption || apifyData.videoUrl) {
+      result.description = (apifyData.caption || '').slice(0, 4000);
       result.extractionMethod = 'apify-social';
       try {
-        const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption);
+        const videoForAi = apifyData.hasTranscript ? '' : apifyData.videoUrl || '';
+        const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption || '', videoForAi);
         if (aiParsed.usedAi) {
           if (aiParsed.title) result.title = aiParsed.title;
           if (aiParsed.summary) result.description = aiParsed.summary;
@@ -403,7 +406,7 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
       } catch {
         // Caption preserved in description
       }
-      if (result.ingredients.length === 0 && result.steps.length === 0) {
+      if (result.ingredients.length === 0 && result.steps.length === 0 && apifyData.caption) {
         const fb = fallbackParseRecipeCaption(apifyData.caption);
         if (fb.ingredients.length) result.ingredients = fb.ingredients;
         if (fb.steps.length) result.steps = fb.steps;

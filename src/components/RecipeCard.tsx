@@ -14,7 +14,11 @@ export function RecipeCard({ recipe, onOpen, onToggleFavorite }: RecipeCardProps
   const plat = PLATFORM_LABELS[recipe.platform];
   const catMeta = getCategoryMeta(recipe.category);
   const [imgFailed, setImgFailed] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
   const displayImg = !imgFailed ? resolveDisplayImageUrl(recipe.imageUrl) : undefined;
+  const displayAvatar = !avatarFailed ? resolveDisplayImageUrl(recipe.creatorAvatarUrl) : undefined;
+  const creatorLabel = recipe.creator || recipe.sourceSite || 'My Recipe';
+  const creatorInitial = creatorLabel.replace(/^@/, '').charAt(0).toUpperCase() || 'R';
 
   return (
     <article
@@ -68,9 +72,24 @@ export function RecipeCard({ recipe, onOpen, onToggleFavorite }: RecipeCardProps
           {recipe.title}
         </h3>
 
-        <p className="text-xs mb-3 truncate" style={{ color: 'var(--text-secondary)' }}>
-          From {recipe.creator || recipe.sourceSite}
-        </p>
+        <div className="flex items-center gap-2 mb-3">
+          {displayAvatar ? (
+            <img
+              src={displayAvatar}
+              alt={creatorLabel}
+              onError={() => setAvatarFailed(true)}
+              className="w-6 h-6 rounded-full object-cover border border-sky-500/30 shrink-0"
+              loading="lazy"
+            />
+          ) : (
+            <span className="w-6 h-6 rounded-full bg-sky-500/15 text-sky-500 text-[11px] font-extrabold flex items-center justify-center shrink-0">
+              {creatorInitial}
+            </span>
+          )}
+          <p className="text-xs font-semibold truncate" style={{ color: 'var(--text-secondary)' }}>
+            {creatorLabel}
+          </p>
+        </div>
 
         <div className="mt-auto pt-3 border-t flex items-center justify-between gap-2" style={{ borderColor: 'var(--border-subtle)' }}>
           <div className="flex items-center gap-3 text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>

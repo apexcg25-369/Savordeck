@@ -50,13 +50,19 @@ export function App() {
 
   const [quickLink, setQuickLink] = useState('');
   const [clipperOpen, setClipperOpen] = useState(false);
+  const [clipperManual, setClipperManual] = useState(false);
   const [paywallReason, setPaywallReason] = useState<string | null>(null);
   const [clipperInitialUrl, setClipperInitialUrl] = useState('');
   const [clipperInitialCaption, setClipperInitialCaption] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<MealCategory | 'ALL' | 'FAVORITES'>('ALL');
   const [platformFilter, setPlatformFilter] = useState<SocialPlatform | 'ALL'>('ALL');
+  const [creatorFilter, setCreatorFilter] = useState<string>('ALL');
   const [accountLabel, setAccountLabel] = useState<string>('Sign In');
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, [activeTab, selectedRecipeId]);
 
   useEffect(() => {
     const syncAccount = async () => {
@@ -113,12 +119,22 @@ export function App() {
     [recipes, selectedRecipeId]
   );
 
+  const creatorOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of recipes) {
+      const c = (r.creator || r.sourceSite || '').trim();
+      if (c) set.add(c);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [recipes]);
+
   const filteredRecipes = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return recipes.filter((r) => {
       if (categoryFilter === 'FAVORITES' && !r.isFavorite) return false;
       if (categoryFilter !== 'ALL' && categoryFilter !== 'FAVORITES' && r.category !== categoryFilter) return false;
       if (platformFilter !== 'ALL' && r.platform !== platformFilter) return false;
+      if (creatorFilter !== 'ALL' && (r.creator || r.sourceSite || '').trim() !== creatorFilter) return false;
       if (!q) return true;
       return (
         r.title.toLowerCase().includes(q) ||
@@ -127,13 +143,14 @@ export function App() {
         r.ingredients.some((i) => i.toLowerCase().includes(q))
       );
     });
-  }, [recipes, searchQuery, categoryFilter, platformFilter]);
+  }, [recipes, searchQuery, categoryFilter, platformFilter, creatorFilter]);
 
-  const openClipperWithUrl = (url = '') => {
+  const openClipperWithUrl = (url = '', manual = false) => {
     if (!isPro && recipes.length >= PLAN_CONFIG.freeRecipeLimit) {
       setPaywallReason(`You reached the ${PLAN_CONFIG.freeRecipeLimit}-recipe Free limit. Upgrade to Pro for unlimited recipes!`);
       return;
     }
+    setClipperManual(manual);
     setClipperInitialUrl(url);
     setClipperInitialCaption('');
     setClipperOpen(true);
@@ -223,7 +240,16 @@ export function App() {
             </button>
             <button
               type="button"
-              onClick={() => openClipperWithUrl('')}
+              onClick={() => openClipperWithUrl('', true)}
+              className="btn-platinum px-3.5 py-2.5 rounded-2xl font-bold text-xs sm:text-sm inline-flex items-center gap-1.5 cursor-pointer"
+              title="Create your own recipe from scratch"
+            >
+              <Plus className="w-4 h-4" />
+              <span className="hidden sm:inline">My Recipe</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openClipperWithUrl('', false)}
               className="btn-steel-shimmer px-4 py-2.5 rounded-2xl font-bold text-sm inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4 stroke-[3]" />
@@ -298,6 +324,21 @@ export function App() {
                     style={{ background: 'var(--input-bg)', borderColor: 'var(--border-subtle)' }}
                   />
                 </div>
+
+                <select
+                  value={creatorFilter}
+                  onChange={(e) => setCreatorFilter(e.target.value)}
+                  aria-label="Filter by creator"
+                  className="px-4 py-3 rounded-2xl border text-sm font-bold outline-none focus:ring-2 focus:ring-sky-500"
+                  style={{ background: 'var(--input-bg)', borderColor: 'var(--border-subtle)' }}
+                >
+                  <option value="ALL">All Creators ({creatorOptions.length})</option>
+                  {creatorOptions.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
 
                 <select
                   value={platformFilter}
@@ -416,6 +457,7 @@ export function App() {
         <ClipRecipeModal
           initialUrl={clipperInitialUrl}
           initialCaption={clipperInitialCaption}
+          startManual={clipperManual}
           onClose={() => setClipperOpen(false)}
           onSaved={(id) => {
             setClipperOpen(false);

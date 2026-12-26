@@ -8,23 +8,25 @@ import { useRecipeStore } from '../store/useRecipeStore';
 interface ClipRecipeModalProps {
   initialUrl?: string;
   initialCaption?: string;
+  startManual?: boolean;
   onClose: () => void;
   onSaved: (recipeId: string) => void;
 }
 
-export function ClipRecipeModal({ initialUrl = '', initialCaption = '', onClose, onSaved }: ClipRecipeModalProps) {
+export function ClipRecipeModal({ initialUrl = '', initialCaption = '', startManual = false, onClose, onSaved }: ClipRecipeModalProps) {
   const { books, addRecipe, ensureBookForCategory } = useRecipeStore();
 
   const [urlInput, setUrlInput] = useState(initialUrl);
   const [extracting, setExtracting] = useState(false);
   const [error, setError] = useState('');
-  const [hasExtracted, setHasExtracted] = useState(false);
+  const [hasExtracted, setHasExtracted] = useState(startManual);
   const [needsCaptionHint, setNeedsCaptionHint] = useState(false);
 
   const [title, setTitle] = useState('');
   const [platform, setPlatform] = useState<SocialPlatform>('web');
-  const [creator, setCreator] = useState('');
-  const [sourceSite, setSourceSite] = useState('');
+  const [creator, setCreator] = useState(startManual ? 'My Kitchen' : '');
+  const [creatorAvatarUrl, setCreatorAvatarUrl] = useState('');
+  const [sourceSite, setSourceSite] = useState(startManual ? 'My Recipe' : '');
   const [sourceUrl, setSourceUrl] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [description, setDescription] = useState('');
@@ -69,6 +71,7 @@ export function ClipRecipeModal({ initialUrl = '', initialCaption = '', onClose,
       setPlatform(data.platform);
       setTitle(data.title);
       setCreator(data.creator);
+      setCreatorAvatarUrl(data.creatorAvatarUrl || '');
       setSourceSite(data.sourceSite);
       setImageUrl(data.imageUrl);
       setDescription(data.description);
@@ -144,8 +147,9 @@ export function ClipRecipeModal({ initialUrl = '', initialCaption = '', onClose,
       title: cleanTitle,
       sourceUrl: cleanUrl,
       platform,
-      creator: creator.trim() || sourceSite || 'Original Creator',
-      sourceSite: sourceSite || 'Web',
+      creator: creator.trim() || sourceSite || 'My Kitchen',
+      creatorAvatarUrl: creatorAvatarUrl.trim() || undefined,
+      sourceSite: sourceSite || 'My Recipe',
       imageUrl: imageUrl.trim(),
       description: description.trim(),
       category,
@@ -168,9 +172,13 @@ export function ClipRecipeModal({ initialUrl = '', initialCaption = '', onClose,
       <div className="sculpted-tray w-full max-w-2xl rounded-3xl p-5 sm:p-7 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between gap-3 mb-5">
           <div>
-            <h2 className="text-xl sm:text-2xl font-extrabold">Save a Recipe Link</h2>
+            <h2 className="text-xl sm:text-2xl font-extrabold">
+              {startManual ? 'Create Your Own Recipe' : 'Save a Recipe Link'}
+            </h2>
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Instagram, TikTok, Facebook, YouTube, Pinterest, or any website
+              {startManual
+                ? 'Type your own recipe, family favorite, or paste a link below anytime'
+                : 'Instagram, TikTok, Facebook, YouTube, Pinterest, or any website'}
             </p>
           </div>
           <button

@@ -26,6 +26,7 @@ export interface Recipe {
   sourceUrl: string;
   platform: SocialPlatform;
   creator: string;
+  creatorAvatarUrl?: string;
   sourceSite: string;
   imageUrl: string;
   description: string;
@@ -60,6 +61,7 @@ export interface ExtractedRecipePayload {
   description: string;
   imageUrl: string;
   creator: string;
+  creatorAvatarUrl?: string;
   sourceSite: string;
   prepTime: string;
   cookTime: string;
