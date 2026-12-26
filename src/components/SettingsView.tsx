@@ -212,7 +212,7 @@ export function SettingsView() {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <a
-            href="https://formvault.sutraflow.us"
+            href="https://formvault-app.netlify.app"
             target="_blank"
             rel="noopener noreferrer"
             className="sculpted-card rounded-2xl p-4 flex items-start justify-between gap-3 hover:ring-2 hover:ring-sky-500/40 transition"
