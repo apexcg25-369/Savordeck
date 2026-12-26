@@ -246,7 +246,7 @@ export async function extractRecipeFromUrl(rawInput) {
     needsCaptionPaste: false,
   };
 
-  // 1. Official oEmbed first for TikTok & YouTube (fast, clean, reliable)
+  // 1. Official oEmbed first for TikTok & YouTube (seeds metadata; falls through to Apify if configured)
   if (platform === 'tiktok' || platform === 'youtube') {
     const oembed = await tryOEmbed(sourceUrl, platform);
     if (oembed) {
@@ -256,12 +256,15 @@ export async function extractRecipeFromUrl(rawInput) {
       result.sourceSite = oembed.sourceSite || result.sourceSite;
       result.extractionMethod = 'oembed';
       result.needsCaptionPaste = true;
-      return result;
+      if (!process.env.APIFY_API_TOKEN) {
+        return result;
+      }
     }
   }
 
-  // 1b. For Instagram/Facebook/TikTok, launch Apify async run (~300ms) so Netlify never times out
-  const isSocialWall = platform === 'instagram' || platform === 'facebook' || platform === 'tiktok';
+  // 1b. For Instagram/Facebook/TikTok/YouTube, launch Apify async run (~300ms) to pull full caption + ASR transcript
+  const isSocialWall =
+    platform === 'instagram' || platform === 'facebook' || platform === 'tiktok' || platform === 'youtube';
   if (isSocialWall && process.env.APIFY_API_TOKEN) {
     try {
       const runId = await startApifySocialRun(platform, sourceUrl);
