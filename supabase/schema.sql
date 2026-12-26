@@ -104,5 +104,7 @@ $$;
 
 -- Owner / Builder Full Admin Access (edit or add VIP friends below):
 insert into public.savordeck_vip_allowlist (email, role, note)
-values ('apexcg25@gmail.com', 'admin', 'Builder / Owner')
+values
+  ('apexcg25@gmail.com', 'admin', 'Master Owner'),
+  ('pinnacleconsulting432@gmail.com', 'admin', 'Master Owner')
 on conflict (email) do update set role = excluded.role;

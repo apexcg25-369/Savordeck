@@ -4,7 +4,8 @@
  */
 
 const APP_PREFIX = 'savordeck';
-const DEFAULT_FREE_LIMIT = Number(process.env.FREE_PULL_LIMIT || 3);
+const DEFAULT_FREE_LIMIT = Number(process.env.FREE_PULL_LIMIT || 5);
+const MASTER_ADMIN_EMAILS = ['apexcg25@gmail.com', 'pinnacleconsulting432@gmail.com'];
 
 function getEnvList(name) {
   return String(process.env[name] || '')
@@ -39,7 +40,7 @@ async function verifySupabaseJwt(url, serviceKey, token) {
 async function checkVipAllowlist(url, serviceKey, email) {
   if (!email) return null;
   const lower = email.toLowerCase();
-  if (getEnvList('ADMIN_EMAILS').includes(lower)) return 'admin';
+  if (MASTER_ADMIN_EMAILS.includes(lower) || getEnvList('ADMIN_EMAILS').includes(lower)) return 'admin';
   if (getEnvList('VIP_EMAILS').includes(lower)) return 'vip';
 
   const res = await fetch(
