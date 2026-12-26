@@ -14,7 +14,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useRecipeStore } from './store/useRecipeStore';
-import { fetchServerEntitlement, getCurrentUser, getSupabaseClient } from './services/supabaseSync';
+import { fetchServerEntitlement, getCurrentUser, getSupabaseClient, pushVaultToCloud } from './services/supabaseSync';
 import { MEAL_CATEGORIES } from './services/autoCategorizer';
 import { PLATFORM_LABELS } from './services/recipeParser';
 import type { ActiveTab, MealCategory, SocialPlatform } from './types/recipe';
@@ -59,6 +59,7 @@ export function App() {
   const [platformFilter, setPlatformFilter] = useState<SocialPlatform | 'ALL'>('ALL');
   const [creatorFilter, setCreatorFilter] = useState<string>('ALL');
   const [accountLabel, setAccountLabel] = useState<string>('Sign In');
+  const [signedInUserId, setSignedInUserId] = useState<string | null>(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -67,6 +68,7 @@ export function App() {
   useEffect(() => {
     const syncAccount = async () => {
       const user = await getCurrentUser();
+      setSignedInUserId(user?.id ?? null);
       if (!user) {
         setAccountLabel('Sign In');
         return;
@@ -91,6 +93,15 @@ export function App() {
       sub?.data.subscription.unsubscribe();
     };
   }, [setProStatus]);
+
+  // Automatic debounced Cloud Sync whenever signed in
+  useEffect(() => {
+    if (!signedInUserId) return;
+    const timer = window.setTimeout(() => {
+      void pushVaultToCloud({ books, recipes, groceries, palette, isPro }).catch(() => {});
+    }, 2000);
+    return () => window.clearTimeout(timer);
+  }, [signedInUserId, books, recipes, groceries, palette, isPro]);
 
   // Sync theme, palette & large text classes on <html>
   useEffect(() => {

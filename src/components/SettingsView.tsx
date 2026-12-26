@@ -105,6 +105,9 @@ export function SettingsView() {
         )}
       </section>
 
+      {/* Cloud Sync & Account — Right at Top of Settings */}
+      <CloudAccountCard />
+
       {/* Easy Reading & Color Themes */}
       <section className="sculpted-tray rounded-3xl p-5 sm:p-6 space-y-4">
         <h2 className="font-extrabold text-lg">Display &amp; Easy Reading</h2>
@@ -195,9 +198,6 @@ export function SettingsView() {
           3. SavorDeck grabs the link, auto-picks the category, and keeps the original post link forever!
         </p>
       </section>
-
-      {/* Cloud Sync, Privacy & Account Deletion */}
-      <CloudAccountCard />
 
       {/* Companion Suite Cross-Promotion */}
       <section className="sculpted-tray rounded-3xl p-5 sm:p-6 space-y-3">
