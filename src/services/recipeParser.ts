@@ -144,12 +144,12 @@ export function parseCaptionOffline(rawText: string): ParsedCaptionResult {
  * Calls our secure server-side /api/parse-caption endpoint (uses server GEMINI_API_KEY — never exposed to browser),
  * with automatic instant offline fallback.
  */
-export async function parseCaptionWithServerAi(rawText: string): Promise<ParsedCaptionResult> {
+export async function parseCaptionWithServerAi(rawText: string, photos: string[] = []): Promise<ParsedCaptionResult> {
   try {
     const res = await fetch(apiUrl('/api/parse-caption'), {
       method: 'POST',
       headers: await authJsonHeaders(),
-      body: JSON.stringify({ text: rawText }),
+      body: JSON.stringify({ text: rawText, photos }),
     });
     if (res.ok) {
       const json = await res.json();

@@ -38,13 +38,36 @@ async function fetchVideoInlinePart(videoUrl) {
   }
 }
 
-export async function parseRecipeCaptionWithGemini(rawText, videoUrl = '') {
+async function fetchPhotoInlineParts(photos = []) {
+  const urls = (Array.isArray(photos) ? photos : []).filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u)).slice(0, 8);
+  if (urls.length === 0) return [];
+  const results = await Promise.all(
+    urls.map(async (u) => {
+      try {
+        const res = await fetch(u, {
+          headers: { 'User-Agent': 'Mozilla/5.0' },
+          signal: AbortSignal.timeout(4500),
+        });
+        if (!res.ok) return null;
+        const buf = Buffer.from(await res.arrayBuffer());
+        if (buf.length === 0 || buf.length > 2 * 1024 * 1024) return null;
+        const mimeType = (res.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+        return { inlineData: { mimeType, data: buf.toString('base64') } };
+      } catch {
+        return null;
+      }
+    })
+  );
+  return results.filter(Boolean);
+}
+
+export async function parseRecipeCaptionWithGemini(rawText, videoUrl = '', photos = []) {
   const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) {
     return { usedAi: false, reason: 'no-server-key' };
   }
 
-  const prompt = `You are a recipe formatter. Watch/listen to the attached video (if present) AND read the caption/transcript below. Extract EVERY ingredient and cooking step spoken aloud, shown on screen, or written in the caption.
+  const prompt = `You are a recipe formatter. CAREFULLY READ ALL ON-SCREEN TEXT IN EVERY ATTACHED CAROUSEL PHOTO / SLIDE, watch/listen to the attached video (if present), AND read the caption/transcript below. Extract EVERY ingredient and cooking step shown on the photos, spoken aloud, or written in the caption.
 IMPORTANT QUANTITY RULE:
 - Whenever the creator states or writes a quantity (e.g. "2 tbsp olive oil", "1.5 lb chicken"), preserve that exact quantity.
 - Whenever the creator mentions an ingredient WITHOUT stating a quantity (e.g. "add garlic and paprika"), include a practical standard culinary estimate clearly tagged "(est.)", such as "2 cloves garlic, minced (est.)" or "1 tsp smoked paprika (est.)" so the recipe is immediately cookable and scalable.
@@ -60,8 +83,11 @@ Return ONLY valid JSON with keys:
 CAPTION / TRANSCRIPT:
 ${String(rawText || '').slice(0, 8000)}`;
 
-  const videoPart = await fetchVideoInlinePart(videoUrl);
-  const parts = videoPart ? [videoPart, { text: prompt }] : [{ text: prompt }];
+  const [photoParts, videoPart] = await Promise.all([
+    fetchPhotoInlineParts(photos),
+    photos.length > 1 ? Promise.resolve(null) : fetchVideoInlinePart(videoUrl),
+  ]);
+  const parts = [...photoParts, ...(videoPart ? [videoPart] : []), { text: prompt }];
 
   for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
     try {
@@ -71,7 +97,7 @@ ${String(rawText || '').slice(0, 8000)}`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(videoPart ? 28000 : 12000),
+        signal: AbortSignal.timeout(videoPart || photoParts.length ? 28000 : 12000),
         body: JSON.stringify({
           contents: [{ parts }],
           generationConfig: { responseMimeType: 'application/json' },

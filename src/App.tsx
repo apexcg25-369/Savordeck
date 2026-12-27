@@ -14,7 +14,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { useRecipeStore } from './store/useRecipeStore';
-import { fetchServerEntitlement, getCurrentUser, getSupabaseClient, pushVaultToCloud } from './services/supabaseSync';
+import { fetchServerEntitlement, getCurrentUser, getSupabaseClient, isMasterAdminEmail, pullVaultFromCloud, pushVaultToCloud } from './services/supabaseSync';
 import { MEAL_CATEGORIES } from './services/autoCategorizer';
 import { PLATFORM_LABELS } from './services/recipeParser';
 import type { ActiveTab, MealCategory, SocialPlatform } from './types/recipe';
@@ -73,6 +73,11 @@ export function App() {
         setAccountLabel('Sign In');
         return;
       }
+      if (isMasterAdminEmail(user.email)) {
+        setProStatus(true);
+        setAccountLabel('Admin');
+        return;
+      }
       const ent = await fetchServerEntitlement('/api/entitlement');
       if (ent?.enforced) {
         setProStatus(ent.isPro);
@@ -86,7 +91,18 @@ export function App() {
     };
     void syncAccount();
     const sb = getSupabaseClient();
-    const sub = sb?.auth.onAuthStateChange(() => {
+    const sub = sb?.auth.onAuthStateChange((ev, session) => {
+      if (ev === 'PASSWORD_RECOVERY') {
+        setActiveTab('settings');
+      }
+      if (ev === 'SIGNED_IN' && session?.user) {
+        void pullVaultFromCloud().then((data) => {
+          if (data && data.recipes.length > 0 && useRecipeStore.getState().recipes.length <= 2) {
+            useRecipeStore.getState().importBackup(data.books, data.recipes);
+            if (data.palette) useRecipeStore.getState().setPalette(data.palette);
+          }
+        }).catch(() => {});
+      }
       void syncAccount();
     });
     return () => {

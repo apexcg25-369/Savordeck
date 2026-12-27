@@ -382,34 +382,42 @@ export async function finalizeRecipeApifyRun(runId, baseResult) {
   const status = await checkApifySocialRun(runId);
   if (!status.done) return { done: false };
   const apifyData = status.item;
-  const result = { ...baseResult };
+  const result = {
+    ...baseResult,
+    ingredients: Array.isArray(baseResult?.ingredients) ? baseResult.ingredients : [],
+    steps: Array.isArray(baseResult?.steps) ? baseResult.steps : [],
+  };
   if (apifyData) {
     result.creator = apifyData.creator || result.creator;
     result.creatorAvatarUrl = apifyData.creatorAvatarUrl || result.creatorAvatarUrl || '';
     result.imageUrl = apifyData.imageUrl || result.imageUrl;
     if (apifyData.title) result.title = apifyData.title;
-    if (apifyData.caption || apifyData.videoUrl) {
+    if (apifyData.caption || apifyData.videoUrl || (apifyData.photos && apifyData.photos.length > 0)) {
       result.description = (apifyData.caption || '').slice(0, 4000);
       result.extractionMethod = 'apify-social';
       try {
         const videoForAi = apifyData.hasTranscript ? '' : apifyData.videoUrl || '';
-        const aiParsed = await parseRecipeCaptionWithGemini(apifyData.caption || '', videoForAi);
+        const aiParsed = await parseRecipeCaptionWithGemini(
+          apifyData.caption || '',
+          videoForAi,
+          apifyData.photos || []
+        );
         if (aiParsed.usedAi) {
           if (aiParsed.title) result.title = aiParsed.title;
           if (aiParsed.summary) result.description = aiParsed.summary;
           if (aiParsed.prepTime) result.prepTime = aiParsed.prepTime;
           if (aiParsed.cookTime) result.cookTime = aiParsed.cookTime;
           if (aiParsed.servings) result.servings = aiParsed.servings;
-          result.ingredients = aiParsed.ingredients;
-          result.steps = aiParsed.steps;
+          if (Array.isArray(aiParsed.ingredients)) result.ingredients = aiParsed.ingredients;
+          if (Array.isArray(aiParsed.steps)) result.steps = aiParsed.steps;
         }
       } catch {
         // Caption preserved in description
       }
       if (result.ingredients.length === 0 && result.steps.length === 0 && apifyData.caption) {
         const fb = fallbackParseRecipeCaption(apifyData.caption);
-        if (fb.ingredients.length) result.ingredients = fb.ingredients;
-        if (fb.steps.length) result.steps = fb.steps;
+        if (fb.ingredients?.length) result.ingredients = fb.ingredients;
+        if (fb.steps?.length) result.steps = fb.steps;
       }
     }
   }

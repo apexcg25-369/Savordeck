@@ -55,7 +55,7 @@ export function RecipeDetailView({ recipe, onBack }: RecipeDetailViewProps) {
     setPolishing(true);
     setPolishMsg('');
     try {
-      const result = await parseCaptionWithServerAi(sourceText);
+      const result = await parseCaptionWithServerAi(sourceText, recipe.imageUrl ? [recipe.imageUrl] : []);
       if (result.usedAi) {
         const nextTitle = result.title || recipe.title;
         const nextDesc = result.summary || recipe.description;
