@@ -16,7 +16,12 @@ const PALETTES: { id: ColorPalette; label: string; swatch: string; isPro?: boole
   { id: 'gold', label: 'Gold', swatch: 'linear-gradient(135deg, #78350F, #D97706, #FBBF24)', isPro: true },
 ];
 
-export function SettingsView() {
+interface SettingsViewProps {
+  forcePasswordReset?: boolean;
+  onPasswordResetComplete?: () => void;
+}
+
+export function SettingsView({ forcePasswordReset, onPasswordResetComplete }: SettingsViewProps = {}) {
   const {
     theme,
     palette,
@@ -106,7 +111,10 @@ export function SettingsView() {
       </section>
 
       {/* Cloud Sync & Account — Right at Top of Settings */}
-      <CloudAccountCard />
+      <CloudAccountCard
+        forcePasswordReset={forcePasswordReset}
+        onPasswordResetComplete={onPasswordResetComplete}
+      />
 
       {/* Easy Reading & Color Themes */}
       <section className="sculpted-tray rounded-3xl p-5 sm:p-6 space-y-4">
