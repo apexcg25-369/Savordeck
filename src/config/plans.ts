@@ -5,8 +5,8 @@ export const PLAN_CONFIG = {
   yearlyPrice: '$29.99/yr',
   yearlySavingsBadge: 'Save 50%',
   // Drop your live Stripe Payment Link or Airship / StoreKit checkout URL here when publishing:
-  stripeMonthlyUrl: '',
-  stripeYearlyUrl: '',
+  stripeMonthlyUrl: 'https://buy.stripe.com/dRm3cwbX4apz2Od1gb2wU00',
+  stripeYearlyUrl: 'https://buy.stripe.com/bJe7sM5yGbtD4Wl0c72wU01',
   proPerks: [
     'Unlimited saved recipes from Instagram, TikTok, Facebook & websites',
     'Unlimited custom Recipe Books & printable HTML cookbooks',
